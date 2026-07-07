@@ -8,10 +8,10 @@
 
 | 模块 | 说明 | 技术栈 |
 |------|------|--------|
-| **买家端 (Buyer App)** | 商品浏览、搜索、购物车、下单、支付、订单追踪 | React Native / Flutter |
+| **买家端 (Buyer App)** | 商品浏览、搜索、购物车、下单、支付、订单追踪、好物推荐分佣 | React Native / Flutter |
 | **卖家端 (Seller App)** | 商品管理、订单处理、店铺运营、数据看板 | React Native / Flutter |
 | **管理后台 (Admin Panel)** | 用户管理、商品审核、订单管理、系统配置、数据分析 | React + Ant Design |
-| **后端服务 (Backend API)** | RESTful API、WebSocket 即时通讯、AI 自动客服、数据库交互 | Node.js / Go + PostgreSQL + Redis + WebSocket |
+| **后端服务 (Backend API)** | RESTful API、WebSocket 即时通讯、AI 自动客服、推荐分佣、数据库交互 | Node.js / Go + PostgreSQL + Redis + WebSocket |
 | **AI 服务 (AI Service)** | 自动客服机器人、意图识别、智能回复 | Python / Node.js + LLM (大语言模型) |
 
 ---
@@ -43,6 +43,7 @@
                     │  │  消息服务   │ │
                     │  │  客服服务   │ │
                     │  │  审核服务   │ │
+                    │  │  分佣服务   │ │
                     │  └────────────┘ │
                     └───┬───────┬─────┘
                         │       │
@@ -91,6 +92,17 @@
 - [ ] 追评
 - [ ] 评价查看
 
+#### 💰 好物推荐（分佣）
+- [ ] **推荐广场**：展示全平台买家推荐的商品信息流
+- [ ] **发布推荐**：从已购买订单中选择商品，编写推荐文案+图片
+- [ ] **推荐链接/海报**：生成专属推荐链接和分享海报
+- [ ] **佣金展示**：商品详情页显示预估佣金比例
+- [ ] **点击购买**：其他买家通过推荐链接下单购买
+- [ ] **佣金到账**：被推荐商品成交后，推荐者自动获得佣金
+- [ ] **我的推荐**：推荐历史、佣金收入明细
+- [ ] **佣金提现**：满额后可提现至微信/支付宝/银行卡
+- [ ] **排行榜**：推荐达人榜（周榜/月榜/总榜）
+
 #### 买家卖家沟通
 - [ ] 实时聊天（文字消息，WebSocket 推送）
 - [ ] 图片/表情发送
@@ -120,6 +132,8 @@
 - [ ] 商品编辑与批量管理
 - [ ] 库存管理
 - [ ] 商品分类模板
+- [ ] **推荐佣金设置**：为每个商品设置推荐佣金比例（百分比或固定金额）
+- [ ] **佣金模板**：预设多档佣金模板，批量应用到商品
 
 #### 订单管理
 - [ ] 订单列表（待发货、已发货、已完成等）
@@ -132,6 +146,13 @@
 - [ ] 近7天/30天销售趋势图
 - [ ] 热销商品排行
 - [ ] 访客统计
+
+#### 推荐数据
+- [ ] 推荐订单列表（通过推荐产生的订单）
+- [ ] 佣金支出统计（已结算/待结算佣金）
+- [ ] 推荐转化率分析
+- [ ] 热门推荐商品排行
+- [ ] Top 推荐达人
 
 #### 客服沟通
 - [ ] 买家咨询列表（实时接收买家消息）
@@ -196,6 +217,13 @@
 - [ ] 卖家结算管理
 - [ ] 退款审核
 - [ ] 平台收入统计
+
+#### 推荐分佣管理
+- [ ] 佣金比例审核（平台可设定佣金上限）
+- [ ] 推荐订单查询（追踪推荐来源和分佣明细）
+- [ ] 佣金结算管理（批量结算、手动调整）
+- [ ] 佣金提现审核（买家提现申请处理）
+- [ ] 推荐违规处理（虚假推荐、刷单检测）
 
 #### 运营管理
 - [ ] Banner/广告位管理
@@ -345,10 +373,27 @@ Base URL: /api/v1
   PUT    /orders/:id/confirm     # 确认收货
   POST   /orders/:id/refund      # 申请售后
 
+买家 - 好物推荐:
+  GET    /recommendations/feed       # 推荐广场信息流
+  GET    /recommendations/products   # 可推荐商品（已购买列表）
+  POST   /recommendations            # 发布推荐
+  GET    /recommendations/mine       # 我的推荐列表
+  GET    /recommendations/:id        # 推荐详情
+  DELETE /recommendations/:id        # 删除推荐
+  GET    /recommendations/earnings   # 佣金收入明细
+  POST   /recommendations/withdraw   # 佣金提现申请
+  GET    /recommendations/leaderboard  # 推荐达人排行榜
+
 卖家 - 商品:
-  POST   /seller/products        # 发布商品
-  PUT    /seller/products/:id    # 编辑商品
+  POST   /seller/products            # 发布商品
+  PUT    /seller/products/:id        # 编辑商品
   PUT    /seller/products/:id/status  # 上下架
+  PUT    /seller/products/:id/commission  # 设置推荐佣金
+
+卖家 - 推荐:
+  GET    /seller/recommendations/stats   # 推荐数据概览
+  GET    /seller/recommendations/orders  # 推荐订单明细
+  GET    /seller/recommendations/commission  # 佣金支出明细
 
 卖家 - 订单:
   GET    /seller/orders          # 订单列表
@@ -375,6 +420,14 @@ Base URL: /api/v1
   PUT    /admin/products/:id/audit  # 审核商品
   GET    /admin/orders           # 全平台订单
   GET    /admin/finance/summary  # 财务概览
+
+管理后台 - 推荐分佣:
+  GET    /admin/recommendations/orders      # 推荐订单查询
+  PUT    /admin/recommendations/settle      # 批量结算佣金
+  GET    /admin/recommendations/withdrawals   # 提现申请列表
+  PUT    /admin/recommendations/withdrawals/:id/approve  # 审核提现
+  PUT    /admin/recommendations/withdrawals/:id/reject   # 驳回提现
+  PUT    /admin/recommendations/config      # 设置佣金规则（上限/结算周期）
 
 管理后台 - 自动客服:
   GET    /admin/auto-reply/applications      # 开通申请列表
@@ -483,6 +536,12 @@ pnpm start
 | `auto_reply_faqs` | 卖家 FAQ 知识库 |
 | `auto_reply_logs` | AI 自动回复日志 |
 | `sensitive_words` | 敏感词库 |
+| `product_commissions` | 商品推荐佣金配置 |
+| `recommendations` | 买家推荐记录（商品+文案+链接） |
+| `recommendation_clicks` | 推荐链接点击追踪 |
+| `commission_earnings` | 佣金收入记录（推荐者维度） |
+| `commission_withdrawals` | 佣金提现申请记录 |
+| `commission_settlements` | 平台佣金结算记录 |
 
 ---
 
@@ -518,6 +577,7 @@ cd apps/admin-panel && pnpm test
 - 优惠券系统
 - **买家卖家实时聊天（WebSocket）**
 - **卖家快捷回复与客户管理**
+- **好物推荐基础功能（发布推荐、佣金设置、推荐购买）**
 
 ### Phase 3: 运营优化
 - 消息推送
@@ -527,6 +587,7 @@ cd apps/admin-panel && pnpm test
 - 全量数据报表
 - **AI 自动客服（申请开通 → 审核 → 配置 FAQ → 自动回复）**
 - **敏感词过滤与内容审核**
+- **佣金结算系统（自动结算、提现审核、达人排行榜）**
 
 ### Phase 4: 规模化
 - 多语言支持
@@ -542,8 +603,8 @@ cd apps/admin-panel && pnpm test
 
 | 角色 | 权限范围 |
 |------|----------|
-| **买家 (Buyer)** | 浏览商品、下单购买、管理个人信息 |
-| **卖家 (Seller)** | 管理店铺商品、处理订单、查看数据、买家沟通、申请/管理 AI 自动客服 |
+| **买家 (Buyer)** | 浏览商品、下单购买、管理个人信息、推荐商品赚佣金、佣金提现 |
+| **卖家 (Seller)** | 管理店铺商品（含推荐佣金设置）、处理订单、查看推荐数据、买家沟通、申请/管理 AI 自动客服 |
 | **管理员 (Admin)** | 平台管理、用户管理、数据查看、系统配置 |
 | **超级管理员 (Super Admin)** | 全部权限、角色分配、系统设置 |
 
